@@ -71,6 +71,8 @@ jobs:
           import com.github.retrooper.packetevents.PacketEvents;
           import com.github.retrooper.packetevents.protocol.particle.Particle;
           import com.github.retrooper.packetevents.protocol.particle.type.ParticleTypes;
+          import com.github.retrooper.packetevents.util.Vector3d;
+          import com.github.retrooper.packetevents.util.Vector3f;
           import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerParticle;
           import net.kyori.adventure.text.Component;
           import org.bukkit.Bukkit;
@@ -97,11 +99,13 @@ jobs:
                   if (player.getName().equalsIgnoreCase("TvoyNik")) { // ВПИШИ СВОЙ НИК
                       Bukkit.getScheduler().runTaskLater(this, () -> {
                           try {
+                              // ИСПРАВЛЕНО: используем Vector3d и Vector3f
                               WrapperPlayServerParticle packet = new WrapperPlayServerParticle(
                                   new Particle(ParticleTypes.EXPLOSION),
                                   true,
-                                  player.getX(), player.getY(), player.getZ(),
-                                  0f, 0f, 0f, 0f, 1f,
+                                  new Vector3d(player.getX(), player.getY(), player.getZ()),
+                                  new Vector3f(0f, 0f, 0f),
+                                  1f,
                                   10_000_000
                               );
                               PacketEvents.getAPI().getPlayerManager().sendPacket(player, packet);
