@@ -1,0 +1,45 @@
+name: Build Plugin from ZIP
+on: [push]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Extract ZIP archive
+        run: |
+          # Создаем папку и распаковываем туда твой архив
+          mkdir -p build_dir
+          # Если твой архив называется иначе, поменяй имя ниже:
+          unzip -o EndAuth_fixed.zip -d build_dir
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+
+      - name: Build with Maven
+        run: |
+          # Заходим в распакованную папку
+          cd build_dir
+          # Ищем файл pom.xml (на случай, если он внутри еще одной папки)
+          POM_PATH=$(find . -name pom.xml | head -n 1)
+          
+          if [ -z "$POM_PATH" ]; then
+            echo "❌ ОШИБКА: Файл pom.xml не найден внутри архива!"
+            exit 1
+          fi
+          
+          echo "✅ Найден pom.xml по пути: $POM_PATH"
+          # Запускаем сборку
+          mvn -B package --file "$POM_PATH"
+
+      - name: Upload compiled JAR
+        uses: actions/upload-artifact@v4
+        with:
+          name: YgffCrash-Plugin
+          # Ищем собранный jar в папке target
+          path: build_dir/**/target/*.jar
