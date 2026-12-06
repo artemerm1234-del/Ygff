@@ -9,12 +9,12 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Verify ZIP exists
-        run: ls -la EndAuth_fixed.zip
+        run: ls -la crash.zip
 
       - name: Extract ZIP archive
         run: |
           mkdir -p build_dir
-          unzip -o EndAuth_fixed.zip -d build_dir
+          unzip -o crash.zip -d build_dir
 
       - name: Set up JDK 21
         uses: actions/setup-java@v4
